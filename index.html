@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d3ad7a">
+<title>التحكم بإشارة الإيد</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>✋</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <video id="video" playsinline muted></video>
+  <canvas id="overlay"></canvas>
+
+  <header>
+    <p id="status" role="status" data-state="no-net">بيوصل…</p>
+    <button id="flip" type="button" aria-label="اقلب الكاميرا">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5"/></svg>
+    </button>
+  </header>
+
+  <p id="flash" role="status"></p>
+
+  <footer>
+    <p id="hint"></p>
+    <div id="devices"></div>
+  </footer>
+</main>
+
+<section id="start">
+  <h1>حرّك إيدك،<br>والبيت يرد</h1>
+  <ol id="guide"></ol>
+  <button id="go" type="button" disabled><span id="go-label">بيحمّل…</span></button>
+  <p id="error" role="alert"></p>
+</section>
+
+<script src="vendor/mqtt.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
