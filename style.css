@@ -24,6 +24,7 @@ button:focus-visible { outline: 3px solid var(--fan); outline-offset: 3px; }
 header { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: max(14px, env(safe-area-inset-top)) var(--edge) 0; }
 #status { background: var(--board-light); border-radius: 99px; padding: 8px 16px; font-size: 15px; font-weight: 500; }
 #status::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-inline-end: 8px; background: #c22d12; }
+#speed { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) + 56px); inset-inline-start: var(--edge); background: var(--board-light); border-radius: 14px; padding: 10px 14px; font-size: 15px; line-height: 1.7; white-space: pre-line; }
 #status[data-state=ready]::before { background: #1f8a3b; }
 #flip { width: 46px; height: 46px; border-radius: 50%; background: var(--board-light); display: grid; place-items: center; }
 #flip svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }

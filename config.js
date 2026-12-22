@@ -15,10 +15,10 @@ export const DEVICES = [
 // حركات الإيد التانية
 export const CONTROLS = {
   palm: { action: 'on', label: 'تشغيل', emoji: '✋' },
-  fist: { action: 'off', label: 'إطفاء', emoji: '✊' },
+  fist: { action: 'off', label: 'إطفاء', emoji: '✊', holdMs: 400 }, // أطول شوية: الإيد بتبقى مقفولة وهي طالعة
   thumb_up: { action: 'up', label: 'زيادة', emoji: '👍', repeat: true },
   thumb_down: { action: 'down', label: 'تقليل', emoji: '👎', repeat: true },
 };
 
-export const HOLD_MS = 450;     // لازم الحركة تثبت قد إيه عشان تتنفذ
-export const REPEAT_MS = 900;   // الزيادة والتقليل بيتكرروا كل قد إيه
+export const HOLD_MS = 200;     // لازم الحركة تثبت قد إيه عشان تتنفذ
+export const REPEAT_MS = 650;   // الزيادة والتقليل بيتكرروا كل قد إيه

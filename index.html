@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#d3ad7a">
 <title>التحكم بإشارة الإيد</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>✋</text></svg>">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main id="stage">
@@ -14,12 +14,13 @@
   <canvas id="overlay"></canvas>
 
   <header>
-    <p id="status" role="status" data-state="no-net">بيوصل…</p>
+    <button id="status" type="button" aria-live="polite" aria-expanded="false" aria-controls="speed" data-state="no-net">بيوصل…</button>
     <button id="flip" type="button" aria-label="اقلب الكاميرا">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5"/></svg>
     </button>
   </header>
 
+  <p id="speed" hidden></p>
   <p id="flash" role="status"></p>
 
   <footer>
@@ -36,6 +37,6 @@
 </section>
 
 <script src="vendor/mqtt.min.js"></script>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

@@ -38,20 +38,31 @@ export function classify(image, world) {
 }
 
 const COUNT = { one: 1, two: 2, three: 3 };
-const GAP_MS = 250;          // a gesture may flicker this long without restarting its hold
-const SAME_HAND_MS = 1200;   // the hand that selected can't also control right away
+const GAP_MS = 250;            // a gesture may vanish this long (or two slow frames) without starting over
+const SAME_HAND_MS = 500;      // the hand that selected can't also control right away...
+const SAME_HAND_FIST_MS = 1000; // ...least of all with a fist, which is how a hand looks while it is lowered
 
 class Hold {
-  constructor() { this.key = null; }
+  constructor() { this.key = null; this.rival = null; }
+
   // Returns {progress, fire} for the gesture seen in this frame (or null).
-  step(key, now, holdMs, repeatMs) {
-    if (key === null) {
-      if (this.key !== null && now - this.seen > GAP_MS) this.key = null;
-      return { progress: 0, fire: false };
+  step(key, now, holdMs, repeatMs, frameMs) {
+    const idle = { progress: 0, fire: false };
+    if (this.key !== null && now - this.seen > Math.max(GAP_MS, frameMs * 2.5)) this.key = null;
+    if (key === null) return idle;
+    if (key !== this.key) {
+      const again = this.rival === key;
+      // One odd frame is usually a misread, so it takes two to replace the current gesture.
+      if (this.key !== null && !again) { this.rival = key; this.rivalAt = now; return idle; }
+      this.start = again && this.key !== null ? this.rivalAt : now;
+      this.frames = again && this.key !== null ? 1 : 0;
+      this.key = key;
+      this.next = this.start + holdMs;
     }
-    if (key !== this.key) { this.key = key; this.start = now; this.next = now + holdMs; }
+    this.rival = null;
     this.seen = now;
-    const fire = now >= this.next;
+    this.frames += 1;
+    const fire = this.frames > 1 && now >= this.next - frameMs / 2; // to the nearest frame
     if (fire) this.next = repeatMs ? now + repeatMs : Infinity;
     return { progress: Math.min(1, (now - this.start) / holdMs), fire };
   }
@@ -64,13 +75,17 @@ export class GestureEngine {
     this.selectHold = new Hold();
     this.controlHold = new Hold();
     this.lastSelect = { side: null, at: -Infinity };
+    this.frameMs = 60;
   }
 
   /** hands: [{side, gesture}] — adds role and progress to each hand for drawing. */
   update(hands, now) {
+    if (this.lastFrame !== undefined) this.frameMs += (Math.min(now - this.lastFrame, 1000) - this.frameMs) * 0.2;
+    this.lastFrame = now;
+
     const picker = hands.find((h) => this.devices.some((d) => d.fingers === COUNT[h.gesture]));
     const device = picker && this.devices.find((d) => d.fingers === COUNT[picker.gesture]);
-    const pick = this.selectHold.step(device ? device.id : null, now, this.holdMs, 0);
+    const pick = this.selectHold.step(device ? device.id : null, now, this.holdMs, 0, this.frameMs);
     if (picker) {
       picker.role = 'select';
       picker.progress = pick.progress;
@@ -82,12 +97,13 @@ export class GestureEngine {
     }
 
     // Only when that hand has just left its pose; with both hands up, the other one is clearly the controller.
-    const justSelected = (h) => !picker && h.side === this.lastSelect.side && now - this.lastSelect.at < SAME_HAND_MS;
+    const justSelected = (h) => !picker && h.side === this.lastSelect.side
+      && now - this.lastSelect.at < (h.gesture === 'fist' ? SAME_HAND_FIST_MS : SAME_HAND_MS);
     const mover = this.selected && hands.find((h) => h !== picker && this.controls[h.gesture] && !justSelected(h));
     const control = mover ? this.controls[mover.gesture] : null;
     // The selected device is part of the key: picking another device starts a new hold.
     const act = this.controlHold.step(control ? `${this.selected}:${mover.gesture}` : null, now,
-      this.holdMs, control && control.repeat ? this.repeatMs : 0);
+      (control && control.holdMs) || this.holdMs, control && control.repeat ? this.repeatMs : 0, this.frameMs);
     if (mover) { mover.role = 'control'; mover.progress = act.progress; }
     if (act.fire) this.onControl(this.devices.find((d) => d.id === this.selected), control);
   }

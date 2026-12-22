@@ -1,7 +1,10 @@
-import { HandLandmarker } from './vendor/vision_bundle.mjs';
-import { TOPIC, BROKER, DEVICES, CONTROLS, HOLD_MS, REPEAT_MS } from './config.js';
-import { classify, GestureEngine } from './gestures.js';
-import { BoardLink } from './link.js';
+// After changing any file, raise the ?v= number here and in index.html, or phones keep the old copy for a while.
+import { TOPIC, BROKER, DEVICES, CONTROLS, HOLD_MS, REPEAT_MS } from './config.js?v=2';
+import { classify, GestureEngine } from './gestures.js?v=2';
+import { BoardLink } from './link.js?v=2';
+import { HandDetector } from './detector.js?v=2';
+
+const VERSION = 2;
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -94,6 +97,27 @@ const link = new BoardLink({
   },
 });
 
+// ---------- speed panel: tap the status to see where time goes ----------
+const ms = (v) => (v === Infinity ? 'مفيش رد' : `\u2066${Math.round(v)} ms\u2069`);
+function drawSpeed() {
+  link.ping();
+  const { replies } = link;
+  $('speed').textContent = [
+    `قراءة الإيد: ${detector?.ms ? `${ms(detector.ms)} (${detector.engine})` : '…'}`,
+    `كل صورة: ${ms(engine.frameMs)}`,
+    `رد البوردة: ${replies.length ? `${ms(replies.at(-1))}، والأبطأ ${ms(Math.max(...replies))}` : '…'}`,
+    `نسخة ${VERSION}`,
+  ].join('\n');
+}
+let speedTimer;
+$('status').onclick = () => {
+  const open = $('speed').hidden;
+  $('speed').hidden = !open;
+  $('status').setAttribute('aria-expanded', open);
+  clearInterval(speedTimer);
+  if (open) { drawSpeed(); speedTimer = setInterval(drawSpeed, 1000); }
+};
+
 // ---------- loading the hand model ----------
 async function download(files) {
   const got = files.map(() => 0);
@@ -112,22 +136,15 @@ async function download(files) {
   }));
 }
 
-let landmarker;
+let detector;
 async function load() {
   const [wasm, model] = await download([
     { url: 'vendor/vision_wasm_internal.wasm', size: 13793926 },
     { url: 'vendor/hand_landmarker.task', size: 7819105 },
   ]);
-  const fileset = {
-    wasmLoaderPath: new URL('vendor/vision_wasm_internal.js', location.href).href,
-    wasmBinaryPath: URL.createObjectURL(wasm),
-  };
-  const bytes = new Uint8Array(await model.arrayBuffer());
-  const create = (delegate) => HandLandmarker.createFromOptions(fileset, {
-    baseOptions: { modelAssetBuffer: bytes.slice(), delegate }, runningMode: 'VIDEO', numHands: 2,
-    minHandDetectionConfidence: 0.6, minTrackingConfidence: 0.6,
-  });
-  try { landmarker = await create('GPU'); } catch { landmarker = await create('CPU'); }
+  const made = new HandDetector({ wasm, model: new Uint8Array(await model.arrayBuffer()) });
+  await made.load();
+  detector = made;
 }
 
 // ---------- camera ----------
@@ -135,7 +152,7 @@ let facing = 'user';
 async function openCamera() {
   video.srcObject?.getTracks().forEach((t) => t.stop());
   video.srcObject = await navigator.mediaDevices.getUserMedia({
-    audio: false, video: { facingMode: facing, width: { ideal: 960 }, height: { ideal: 720 } },
+    audio: false, video: { facingMode: facing, width: { ideal: 960 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
   });
   await video.play();
   $('stage').classList.toggle('mirror', facing === 'user');
@@ -161,7 +178,7 @@ const keepAwake = () => navigator.wakeLock?.request('screen').catch(() => {});
 
 let running = false;
 $('go').onclick = async () => {
-  if (!landmarker) { location.reload(); return; } // only reachable after a failed load
+  if (!detector) { location.reload(); return; } // only reachable after a failed load
   $('go').disabled = true;
   const ok = await tryCamera();
   $('go').disabled = false;
@@ -189,7 +206,7 @@ function tick(now) {
 
   const w = video.videoWidth;
   const h = video.videoHeight;
-  const found = landmarker.detectForVideo(video, now);
+  const found = detector.detect(video);
   const hands = found.landmarks.map((points, i) => {
     const px = points.map((p) => ({ x: p.x * w, y: p.y * h }));
     return { side: found.handednesses[i][0].categoryName, px, gesture: classify(px, found.worldLandmarks[i]) };
